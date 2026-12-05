@@ -68,6 +68,11 @@ source-navigation evaluation; expand import rules only for a reproducible case.
 
 ## Next work in priority order
 
+Engineering maintenance, 5 December 2026: verify the first CI run using the
+updated pinned checkout/setup-python actions at the actual changed commit.
+The local 247-test regression pass does not replace that hosted check or the
+independent evaluation priorities below.
+
 The maintainer's 28 October instruction adds a parallel, implemented technical
 workstream: the [local ESG workbench](ESG_WORKBENCH.md). Its next actionable
 item is a permissioned independent report-pair evaluation and a live,
