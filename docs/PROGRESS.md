@@ -1,5 +1,15 @@
 # Development progress
 
+## 5 December 2026: maintained CI action revisions
+
+Updated the regression workflow to the upstream verified, immutable revisions
+for checkout 7.0.1 and setup-python 7.1.0. The existing Python compatibility
+matrix, optional-parser checks and isolated-wheel gate are retained. All 247
+regression tests passed locally on CPython 3.12.16/Linux with the available
+optional document parsers. Hosted execution of the updated workflow must be
+checked at its own commit. The next engineering check is that exact-commit CI
+run; independent report-pair evaluation and qualified legal review remain open.
+
 ## 27 November 2026 | Follow the 2023 case into 2025
 
 The [two-year disclosure dataset](https://github.com/Albertito-AI/sg-th-disclosure-data) extends the original RegNav case to 2025. The case index and original case now point readers to the eight observations and their evidence. Two separately prepared AI readings of the 2025 materials are documented there. Independent human legal review is outstanding.
