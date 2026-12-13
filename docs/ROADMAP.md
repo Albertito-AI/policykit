@@ -1,5 +1,12 @@
 # RegNav roadmap
 
+## Next check for source dependence
+
+Using the fictional ledger, ask a second reader to reconstruct the consequences
+of withdrawing Draft A. Compare their list with the local assistant's list of
+claims losing all pinpointed supporting links. Record disagreements separately
+from legal review. This exercise leaves every declaration unchanged.
+
 ## Purpose
 
 Make the evidence and interpretive choices behind legal propositions easier to
