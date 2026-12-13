@@ -1,5 +1,20 @@
 # Development progress
 
+## 13 December 2026 | Identify dependence on a single source
+
+The optional local assistant groups claims that have just one distinct source ID
+with a pinpointed supporting link. Supply the id, review_status and evidence
+fields from each selected claim after validating the ledger. The exercise
+preserves contested entries and draws attention to qualifications. Neither the
+number of IDs nor a recorded review proves independent corroboration.
+
+On Linux with CPython 3.12.16, the source, fixtures and tests retrieved from
+`69488555d20625e1e82ac093939c6ea1a96e32b0` passed all 247 baseline tests.
+The synthetic ledger commands and fictional PDF demonstration also ran.
+Three separate tests in `atlas_assist/check_domain.py` passed locally, including
+two pinpoints from one source and the addition of a second source. Hosted checks
+and human evaluation are separate.
+
 ## 5 December 2026: maintained CI action revisions
 
 Updated the regression workflow to the upstream verified, immutable revisions

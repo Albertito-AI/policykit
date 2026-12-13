@@ -1,0 +1,11 @@
+{
+  "project": "policykit",
+  "sources": [
+    "README.md",
+    "docs/quickstart.md",
+    "docs/RESEARCH_STANDARD.md",
+    "docs/review_method.md",
+    "docs/schema.md"
+  ],
+  "sample_query": "evidence ledger claim"
+}
