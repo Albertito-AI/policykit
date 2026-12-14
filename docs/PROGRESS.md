@@ -1,5 +1,15 @@
 # Development progress
 
+## 14 December 2026 | Parser floor and offline agent checks
+
+The optional PDF reader now requires pypdf 7.3.1 or later within 7.x.
+The [upstream release](https://github.com/py-pdf/pypdf/releases/tag/7.3.1)
+limits work on character maps and malformed image data. Retain worker limits.
+The offline assistant bounds JSON nesting and integer conversion and counts
+only query terms when ranking passages. CPython 3.12.16 on Linux passed
+15 assistant checks, with unchanged results for two comparison queries.
+These tests do not exercise the installed PDF reader or establish legal accuracy.
+
 ## 13 December 2026 | Identify dependence on a single source
 
 The optional local assistant groups claims that have just one distinct source ID

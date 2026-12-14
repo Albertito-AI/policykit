@@ -1,5 +1,11 @@
 # RegNav roadmap
 
+## Check the optional PDF reader after its December update
+
+Confirm the parser installation and fictional PDF workflow in each supported
+CI job with pypdf 7.3.1 or later in the 7.x line. Check page references and
+extracted text against the fictional originals before accepting any differences.
+
 ## Next check for source dependence
 
 Using the fictional ledger, ask a second reader to reconstruct the consequences
@@ -302,7 +308,7 @@ and qualified human legal-review gates in their respective lanes.
 
 ## 22 November 2026: optional parser security maintenance
 
-The `pdf` extra now requires pypdf 7.1.1 or a later compatible 7.x release.
+In November the `pdf` extra required pypdf 7.1.1 or a later compatible 7.x release.
 See the [dated verification](DEPENDENCY_SECURITY_2026-11-22.md) for the advisory
 basis, tested PDF workflow and five unrelated optional test skips. The next
 security action is a resolved, hash-verified deployment environment with current
