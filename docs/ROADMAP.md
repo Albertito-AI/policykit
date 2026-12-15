@@ -13,6 +13,13 @@ of withdrawing Draft A. Compare their list with the local assistant's list of
 claims losing all pinpointed supporting links. Record disagreements separately
 from legal review. This exercise leaves every declaration unchanged.
 
+## Next teaching check for Scope 2
+
+Ask a reader to reconstruct the two [inventory estimates](../LEARNING.md)
+without the answer key. Check whether they distinguish a change of basis from
+a change in use and identify the missing earlier reading. Record any ambiguity
+without changing the fictional inventory.
+
 ## Purpose
 
 Make the evidence and interpretive choices behind legal propositions easier to
