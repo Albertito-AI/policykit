@@ -1,5 +1,12 @@
 # Development progress
 
+## 21 December 2026 | Optional PDF reader
+
+The PDF extra now requires pypdf 7.4.2 or later within 7.x, following the
+[maintainer advisory](https://github.com/py-pdf/pypdf/security/advisories/GHSA-rv89-cpj4-746j).
+Existing installations need the updated extra. Worker limits still apply.
+The standard-library workflow has no new dependency.
+
 ## 14 December 2026 | Parser floor and offline agent checks
 
 The optional PDF reader now requires pypdf 7.3.1 or later within 7.x.

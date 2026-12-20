@@ -3,7 +3,7 @@
 ## Check the optional PDF reader after its December update
 
 Confirm the parser installation and fictional PDF workflow in each supported
-CI job with pypdf 7.3.1 or later in the 7.x line. Check page references and
+CI job with pypdf 7.4.2 or later in the 7.x line. Check page references and
 extracted text against the fictional originals before accepting any differences.
 
 ## Next check for source dependence
