@@ -874,3 +874,15 @@ This is a release-documentation correction, not a new product release or
 independent evaluation. Next: assess a bounded functional candidate's
 distribution identity, exact wheel and rights; retain independent-user and
 human legal-review gaps. Human time, independent adoption and proceeds: UNKNOWN.
+
+## 30 December 2026 | Inherited PDF worker limits
+
+The POSIX Python worker now retains lower process limits, disables core dumps
+and checks each setting before loading the text or table parser. A failed
+setting or readback stops extraction without switching to another parser.
+
+Local Linux checks used CPython 3.12.16 and 3.13.5 with pypdf 7.4.2.
+On each interpreter, 32 ingestion and workflow tests passed. Two optional
+table and OCR tests skipped because their dependencies were absent.
+Both fictional reports reproduced all five pages of text in order.
+Ledger validation returned zero errors and 33 unreviewed claims.

@@ -31,15 +31,27 @@ MAX_MATCHES = 1000
 
 # Optional Python PDF libraries run outside the parent process. On POSIX the
 # worker limits address space and CPU; all platforms also have a wall timeout.
-_PDF_WORKER = r'''
-import json, sys
-try:
-    import resource
-    resource.setrlimit(resource.RLIMIT_AS, (1024 * 1024 * 1024, 1024 * 1024 * 1024))
-    resource.setrlimit(resource.RLIMIT_CPU, (35, 35))
-    resource.setrlimit(resource.RLIMIT_FSIZE, (64 * 1024 * 1024, 64 * 1024 * 1024))
-except (ImportError, AttributeError, ValueError, OSError):
-    pass
+_PDF_WORKER_SETUP = r'''
+import json, os, sys
+if os.name == "posix":
+    try:
+        import resource
+        for kind, ceiling in ((resource.RLIMIT_AS, 1024**3),
+                              (resource.RLIMIT_CPU, 35),
+                              (resource.RLIMIT_FSIZE, 64 * 1024**2),
+                              (resource.RLIMIT_CORE, 0)):
+            inherited = resource.getrlimit(kind)
+            finite = [n for n in inherited if n != resource.RLIM_INFINITY]
+            limit = min([ceiling, *finite])
+            resource.setrlimit(kind, (limit, limit))
+            if resource.getrlimit(kind) != (limit, limit):
+                raise ValueError("resource limit did not take effect")
+    except (ImportError, AttributeError, ValueError, OSError, OverflowError):
+        # The file-size limit may prevent even a structured error being written.
+        sys.exit(78)
+'''
+
+_PDF_WORKER = _PDF_WORKER_SETUP + r'''
 source, destination, mode, max_pages, max_chars = sys.argv[1:]
 max_pages, max_chars = int(max_pages), int(max_chars)
 class ControlledError(Exception):
@@ -133,6 +145,8 @@ def _pdf_worker(data, mode, max_pages, max_chars):
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=45, check=False)
         except subprocess.TimeoutExpired as exc:
             raise IngestionError("parser_timeout", "PDF processing exceeded 45 seconds.") from exc
+        if result.returncode == 78:
+            raise IngestionError("worker_limits_unavailable", "Could not verify the PDF worker resource limits.")
         if result.returncode != 0 or not output.is_file():
             raise IngestionError("parser_failed", "The PDF worker failed or reached its resource limit.")
         if output.stat().st_size > 64 * 1024 * 1024:
