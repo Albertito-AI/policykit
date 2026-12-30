@@ -2,9 +2,14 @@
 
 ## Check the optional PDF reader after its December update
 
-Confirm the parser installation and fictional PDF workflow in each supported
-CI job with pypdf 7.3.1 or later in the 7.x line. Check page references and
-extracted text against the fictional originals before accepting any differences.
+Verify provenance and review the applicable advisories when a stable pypdf
+7.5.0 or later in the 7.x line becomes available. Keep the digest restriction
+until the supported environments reproduce page references and text, reject
+unapproved inputs and preserve inherited resource limits.
+
+Exercise the optional table and OCR fixtures with their dependencies installed.
+On each supported POSIX host, check that the Python worker keeps lower inherited
+limits and stops before parsing if the operating system cannot confirm them.
 
 ## Next check for source dependence
 

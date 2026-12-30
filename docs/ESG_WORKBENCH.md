@@ -35,6 +35,17 @@ Python 3.10 or newer is required. From a permitted checkout:
 python -m pip install '.[pdf,tables,excel]'
 ```
 
+**Temporary pypdf restriction.** The [upstream advisory](https://github.com/py-pdf/pypdf/security/advisories/GHSA-rvrg-hgq3-7xhv)
+covers versions below 7.5.0. The two exact fictional reports made by
+`examples/esg/make_demo.py` remain usable. For other independently trusted
+fixtures, set `REGNAV_TRUSTED_PDF_SHA256` for one invocation to their
+space-separated lowercase SHA-256 digests. An approval must come from a
+trusted source. Never derive it automatically from a supplied document.
+A mismatch, timeout, worker failure or resource failure stops extraction
+without a retry through another parser. An ordinary format error can still
+trigger the documented automatic fallback. This restriction applies to
+pypdf. Keep untrusted documents away from all backends.
+
 The extras are optional: `pdf` supplies pypdf, `tables` supplies pdfplumber and
 `excel` supplies openpyxl. Text/Markdown and the original ledger have no external
 Python runtime dependencies. `pdftotext` is an alternative system PDF parser.
@@ -92,7 +103,7 @@ python -m regnav_esg locate document.json 'Exact quotation' --page 12
 
 `locate --normalise-whitespace` reports a separate normalised match and retains
 the original quotation and character offsets. Multiple matches remain ambiguous.
-The parser records fallback when `auto` uses pdftotext after a pypdf failure.
+The parser records fallback when `auto` uses pdftotext after a pypdf format error.
 Scan-only and empty-text inputs produce explicit incomplete states, never a
 successful empty extraction. `ingest` exits 2 for those incomplete states;
 downstream extraction refuses them.
@@ -182,10 +193,15 @@ Results appear in the workspace without inventing analysis inputs from the PDF.
 ## Limits and evaluation
 
 Current input limits include 25 MiB per document, 500 pages, five million
-extracted characters and sixteen documents per workspace. PDF workers have
-timeouts; POSIX workers additionally have memory/CPU/output limits. OCR is
-limited to twenty empty pages. Default field extraction retains at most twenty
-candidates per field; its lower-level API permits up to fifty. CSV import is
+extracted characters and sixteen documents per workspace. Python PDF workers
+have a 45-second timeout. On POSIX they also cap address space at 1 GiB, CPU
+time at 35 seconds and file size at 64 MiB. They keep stricter inherited limits
+and disable core dumps. If a limit cannot be verified, extraction stops with
+`worker_limits_unavailable`. This error prevents automatic fallback to
+`pdftotext`. These process limits apply to the Python text and table workers.
+
+OCR is limited to twenty empty pages. Default field extraction retains at most
+twenty candidates per field. Its lower-level API permits up to fifty. CSV import is
 bounded to 100,000 rows. These limits are implementation choices, not tested
 production capacity guarantees. Supplying the same source bytes twice, including
 through different paths, is rejected before workspace creation: duplicate source

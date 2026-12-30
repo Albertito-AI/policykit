@@ -31,15 +31,27 @@ MAX_MATCHES = 1000
 
 # Optional Python PDF libraries run outside the parent process. On POSIX the
 # worker limits address space and CPU; all platforms also have a wall timeout.
-_PDF_WORKER = r'''
-import json, sys
-try:
-    import resource
-    resource.setrlimit(resource.RLIMIT_AS, (1024 * 1024 * 1024, 1024 * 1024 * 1024))
-    resource.setrlimit(resource.RLIMIT_CPU, (35, 35))
-    resource.setrlimit(resource.RLIMIT_FSIZE, (64 * 1024 * 1024, 64 * 1024 * 1024))
-except (ImportError, AttributeError, ValueError, OSError):
-    pass
+_PDF_WORKER_SETUP = r'''
+import json, os, sys
+if os.name == "posix":
+    try:
+        import resource
+        for kind, ceiling in ((resource.RLIMIT_AS, 1024**3),
+                              (resource.RLIMIT_CPU, 35),
+                              (resource.RLIMIT_FSIZE, 64 * 1024**2),
+                              (resource.RLIMIT_CORE, 0)):
+            inherited = resource.getrlimit(kind)
+            finite = [n for n in inherited if n != resource.RLIM_INFINITY]
+            limit = min([ceiling, *finite])
+            resource.setrlimit(kind, (limit, limit))
+            if resource.getrlimit(kind) != (limit, limit):
+                raise ValueError("resource limit did not take effect")
+    except (ImportError, AttributeError, ValueError, OSError, OverflowError):
+        # The file-size limit may prevent even a structured error being written.
+        sys.exit(78)
+'''
+
+_PDF_WORKER = _PDF_WORKER_SETUP + r'''
 source, destination, mode, max_pages, max_chars = sys.argv[1:]
 max_pages, max_chars = int(max_pages), int(max_chars)
 class ControlledError(Exception):
@@ -48,8 +60,31 @@ class ControlledError(Exception):
 try:
     import importlib.metadata
     if mode == "text":
-        from pypdf import PdfReader
-        reader = PdfReader(source, strict=False)
+        # GHSA-rvrg-hgq3-7xhv. Admit only the two reviewed examples or
+        # an independently approved digest for this invocation. Read once.
+        import hashlib, io, re
+        with open(source, "rb") as stream:
+            data = stream.read(25 * 1024**2 + 1)
+        if len(data) > 25 * 1024**2:
+            raise ControlledError("byte_limit", "PDF exceeds the worker input limit.")
+        if hashlib.sha256(data).hexdigest() not in {
+            "d1a2f5d9a0f7277a11da4b4b805d2172d23e743e7bf55b06f70cd9eae222de7c",
+            "74380ec328d231f3814ca5b26cff0e13a192fcf3b0d1b74e043e9f3f9647e9ed",
+            *os.environ.get("REGNAV_TRUSTED_PDF_SHA256", "").split(),
+        }:
+            raise ControlledError("pdf_approval_required", "Only the bundled demos or PDFs matching REGNAV_TRUSTED_PDF_SHA256 may use pypdf.")
+        import pypdf
+        version = getattr(pypdf, "__version__", "")
+        if not re.fullmatch(r"7[.][0-9]{1,6}[.][0-9]{1,6}", version) or tuple(
+                map(int, version.split("."))) < (7, 4, 2):
+            raise ControlledError("parser_version", "Use stable pypdf 7.4.2 or later in the 7.x line.")
+        try:
+            pypdf.overwrite_configuration(jbig2dec_binary=None)
+            if pypdf.get_configuration().jbig2dec_binary is not None:
+                raise ValueError
+        except Exception:
+            raise ControlledError("decoder_policy_unavailable", "External decoder suppression could not be verified.")
+        reader = pypdf.PdfReader(io.BytesIO(data), strict=False)
         if reader.is_encrypted:
             raise ControlledError("encrypted_pdf", "Provide a permitted, unencrypted PDF copy.")
         if len(reader.pages) > max_pages:
@@ -61,7 +96,7 @@ try:
             if total > max_chars:
                 raise ControlledError("text_limit", "Extracted text exceeds the selected character limit.")
             pages.append(text)
-        result = {"pages": pages, "parser": {"name": "pypdf", "version": importlib.metadata.version("pypdf")}}
+        result = {"pages": pages, "parser": {"name": "pypdf", "version": version}}
     else:
         import pdfplumber
         tables, total_cells, total_chars = [], 0, 0
@@ -133,6 +168,8 @@ def _pdf_worker(data, mode, max_pages, max_chars):
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=45, check=False)
         except subprocess.TimeoutExpired as exc:
             raise IngestionError("parser_timeout", "PDF processing exceeded 45 seconds.") from exc
+        if result.returncode == 78:
+            raise IngestionError("worker_limits_unavailable", "Could not verify the PDF worker resource limits.")
         if result.returncode != 0 or not output.is_file():
             raise IngestionError("parser_failed", "The PDF worker failed or reached its resource limit.")
         if output.stat().st_size > 64 * 1024 * 1024:
@@ -155,7 +192,7 @@ def _pdf_text(data: bytes, backend: str, max_pages: int, max_chars: int):
                 parsed = _pdf_worker(data, "text", max_pages, max_chars)
                 return parsed["pages"], parsed["parser"]
             except IngestionError as exc:
-                if backend != "auto" or exc.code not in {"invalid_pdf", "parser_failed", "parser_timeout", "parser_resource_limit"} or not shutil.which("pdftotext"):
+                if backend != "auto" or exc.code != "invalid_pdf" or not shutil.which("pdftotext"):
                     raise
                 pages, parser = _pdf_text(data, "pdftotext", max_pages, max_chars)
                 parser["fallback"] = {"requested": "auto", "from": "pypdf", "reason": exc.code}
