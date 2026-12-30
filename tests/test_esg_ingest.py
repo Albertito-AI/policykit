@@ -3,12 +3,16 @@
 import hashlib
 import importlib.util
 import json
+import os
 import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 from pathlib import Path
 
+from regnav_esg import ingest
 from regnav_esg.ingest import IngestionError, document_to_markdown, ingest_document, match_quote, validate_document
 
 
@@ -36,6 +40,53 @@ def tiny_pdf(pages):
         data.extend(f"{offset:010d} 00000 n \n".encode())
     data.extend(f"trailer << /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode())
     return bytes(data)
+
+
+@unittest.skipUnless(os.name == "posix", "POSIX resource limits")
+class WorkerLimitTests(unittest.TestCase):
+    def test_preserve_tighter_limits_and_install_remaining_caps(self):
+        # Only this disposable child changes its process limits.
+        setup = """
+import resource as r
+def restrict(kind, soft, hard):
+    limits = [v for v in r.getrlimit(kind) if v != r.RLIM_INFINITY]
+    cap = min([hard, *limits])
+    r.setrlimit(kind, (min(soft, cap), cap))
+restrict(r.RLIMIT_CPU, 9, 20)
+restrict(r.RLIMIT_FSIZE, 1048576, 2097152)
+"""
+        inspect = """
+print(json.dumps([r.getrlimit(k) for k in
+                 (r.RLIMIT_CPU, r.RLIMIT_FSIZE, r.RLIMIT_AS, r.RLIMIT_CORE)]))
+"""
+        child = subprocess.run([sys.executable, "-I", "-c", setup + ingest._PDF_WORKER_SETUP + inspect],
+                               capture_output=True, timeout=10, check=True)
+        cpu, output, memory, core = json.loads(child.stdout)
+        self.assertTrue(0 < cpu[0] == cpu[1] <= 9)
+        self.assertTrue(0 <= output[0] == output[1] <= 1048576)
+        self.assertTrue(0 < memory[0] == memory[1] <= 1024**3)
+        self.assertEqual(core, [0, 0])
+
+    def test_unverifiable_limits_stop_both_workers_before_parsing(self):
+        for failure in ("def fail(*args): raise OSError('fixture')\nresource.setrlimit = fail",
+                        "resource.setrlimit = lambda *args: None\n"
+                        "resource.getrlimit = lambda key: (resource.RLIM_INFINITY,) * 2"):
+            worker = "import resource\n" + failure + "\n" + ingest._PDF_WORKER
+            for mode in ("text", "tables"):
+                with self.subTest(failure=failure, mode=mode), patch.object(ingest, "_PDF_WORKER", worker):
+                    with self.assertRaises(IngestionError) as error:
+                        ingest._pdf_worker(b"", mode, 1, 100)
+                    self.assertEqual(error.exception.code, "worker_limits_unavailable")
+
+    def test_limit_failure_does_not_switch_backends(self):
+        denied = IngestionError("worker_limits_unavailable", "fixture")
+        with patch.object(ingest.importlib.util, "find_spec", return_value=object()), \
+                patch.object(ingest, "_pdf_worker", side_effect=denied), \
+                patch.object(ingest.shutil, "which") as find_backend:
+            with self.assertRaises(IngestionError) as error:
+                ingest._pdf_text(b"", "auto", 1, 100)
+        self.assertIs(error.exception, denied)
+        find_backend.assert_not_called()
 
 
 class IngestTests(unittest.TestCase):

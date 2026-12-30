@@ -6,6 +6,10 @@ Confirm the parser installation and fictional PDF workflow in each supported
 CI job with pypdf 7.3.1 or later in the 7.x line. Check page references and
 extracted text against the fictional originals before accepting any differences.
 
+Exercise the optional table and OCR fixtures with their dependencies installed.
+On each supported POSIX host, check that the Python worker keeps lower inherited
+limits and stops before parsing if the operating system cannot confirm them.
+
 ## Next check for source dependence
 
 Using the fictional ledger, ask a second reader to reconstruct the consequences

@@ -182,10 +182,15 @@ Results appear in the workspace without inventing analysis inputs from the PDF.
 ## Limits and evaluation
 
 Current input limits include 25 MiB per document, 500 pages, five million
-extracted characters and sixteen documents per workspace. PDF workers have
-timeouts; POSIX workers additionally have memory/CPU/output limits. OCR is
-limited to twenty empty pages. Default field extraction retains at most twenty
-candidates per field; its lower-level API permits up to fifty. CSV import is
+extracted characters and sixteen documents per workspace. Python PDF workers
+have a 45-second timeout. On POSIX they also cap address space at 1 GiB, CPU
+time at 35 seconds and file size at 64 MiB. They keep stricter inherited limits
+and disable core dumps. If a limit cannot be verified, extraction stops with
+`worker_limits_unavailable`. This error prevents automatic fallback to
+`pdftotext`. These process limits apply to the Python text and table workers.
+
+OCR is limited to twenty empty pages. Default field extraction retains at most
+twenty candidates per field. Its lower-level API permits up to fifty. CSV import is
 bounded to 100,000 rows. These limits are implementation choices, not tested
 production capacity guarantees. Supplying the same source bytes twice, including
 through different paths, is rejected before workspace creation: duplicate source
