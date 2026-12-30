@@ -90,6 +90,31 @@ print(json.dumps([r.getrlimit(k) for k in
 
 
 class IngestTests(unittest.TestCase):
+    def approve_fixture(self, path):
+        return patch.dict(os.environ, REGNAV_TRUSTED_PDF_SHA256=hashlib.sha256(path.read_bytes()).hexdigest())
+
+    def test_unapproved_input_never_reaches_a_parser_or_fallback(self):
+        data = tiny_pdf(["Fictional training report"])
+        changed = data.replace(b"report", b"record")
+        for approval in ("", "*", "x", hashlib.sha256(data).hexdigest()):
+            with self.subTest(approval=approval), patch.dict(os.environ, REGNAV_TRUSTED_PDF_SHA256=approval), \
+                    patch.object(importlib.util, "find_spec", return_value=object()), \
+                    patch.object(shutil, "which") as fallback:
+                with self.assertRaises(IngestionError) as error:
+                    ingest._pdf_text(changed, "auto", 1, 100)
+                self.assertEqual(error.exception.code, "pdf_approval_required")
+                fallback.assert_not_called()
+
+    def test_worker_failures_never_trigger_unbounded_retries(self):
+        for code in ("parser_resource_limit", "parser_timeout", "parser_failed", "decoder_policy_unavailable"):
+            with self.subTest(code=code), patch.object(importlib.util, "find_spec", return_value=object()), \
+                    patch.object(ingest, "_pdf_worker", side_effect=IngestionError(code, "fixture")), \
+                    patch.object(shutil, "which") as fallback:
+                with self.assertRaises(IngestionError) as error:
+                    ingest._pdf_text(b"", "auto", 1, 100)
+                self.assertEqual(error.exception.code, code)
+                fallback.assert_not_called()
+
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
@@ -162,12 +187,14 @@ class IngestTests(unittest.TestCase):
     def test_real_pdf_two_pages_and_needs_ocr(self):
         path = self.root / "fictional.pdf"
         path.write_bytes(tiny_pdf(["Scope 1: 100 tCO2e.", "Water: 200 m3."]))
-        document = ingest_document(path, pdf_backend="pypdf")
+        with self.approve_fixture(path):
+            document = ingest_document(path, pdf_backend="pypdf")
         self.assertEqual(document["page_count"], 2)
         self.assertEqual(match_quote(document, "Water: 200 m3.")["matches"][0]["page_number"], 2)
         self.assertEqual(document["parser"]["page_basis"], "physical_pdf_page")
         path.write_bytes(tiny_pdf([""]))
-        empty = ingest_document(path, pdf_backend="pypdf")
+        with self.approve_fixture(path):
+            empty = ingest_document(path, pdf_backend="pypdf")
         self.assertEqual(empty["status"], "needs_ocr")
         with self.assertRaises(IngestionError) as error:
             validate_document(empty)
@@ -188,7 +215,8 @@ class IngestTests(unittest.TestCase):
     def test_mixed_pdf_does_not_hide_missing_text(self):
         path = self.root / "fictional.pdf"
         path.write_bytes(tiny_pdf(["Water 20 m3.", ""]))
-        document = ingest_document(path)
+        with self.approve_fixture(path):
+            document = ingest_document(path)
         self.assertEqual(document["status"], "partial_text")
         self.assertEqual(document["empty_pages"], [2])
         self.assertTrue(document["warnings"])
@@ -269,7 +297,8 @@ class IngestTests(unittest.TestCase):
         pdf.drawString(70, 650, "Water")
         pdf.drawString(240, 650, "200 m3")
         pdf.save()
-        document = ingest_document(path, tables=True)
+        with self.approve_fixture(path):
+            document = ingest_document(path, tables=True)
         self.assertEqual(len(document["tables"]), 1)
         table = document["tables"][0]
         self.assertEqual(table["rows"][1][1]["text"], "200 m3")
@@ -290,8 +319,10 @@ class IngestTests(unittest.TestCase):
             self.skipTest("The OCR fixture font is not installed")
         draw.text((80, 100), "FICTIONAL TRAINING REPORT", font=ImageFont.truetype(str(font_path), 45), fill="black")
         image.save(path, "PDF", resolution=120)
-        self.assertEqual(ingest_document(path)["status"], "needs_ocr")
-        document = ingest_document(path, ocr=True)
+        with self.approve_fixture(path):
+            self.assertEqual(ingest_document(path)["status"], "needs_ocr")
+        with self.approve_fixture(path):
+            document = ingest_document(path, ocr=True)
         self.assertEqual(document["status"], "ready")
         self.assertTrue(document["parser"]["ocr"]["used"])
         self.assertEqual(match_quote(document, "FICTIONAL TRAINING REPORT")["status"], "exact")

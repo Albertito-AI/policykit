@@ -886,3 +886,16 @@ On each interpreter, 32 ingestion and workflow tests passed. Two optional
 table and OCR tests skipped because their dependencies were absent.
 Both fictional reports reproduced all five pages of text in order.
 Ledger validation returned zero errors and 33 unreviewed claims.
+
+## 30 December 2026 | Restrict pypdf to approved fixtures
+
+The optional dependency now requires at least 7.4.2. The worker checks the
+actual PDF bytes against independently trusted digests before parsing. A
+timeout or resource failure ends extraction. The restriction stays in place
+pending review of the upstream correction for GHSA-rvrg-hgq3-7xhv.
+
+On Linux with a local build of pypdf 7.4.2, CPython 3.12.16 passed 54 tests
+covering ingestion, workflow and tabular input, including the optional OCR and
+table exercises. CPython 3.13.5 passed 34 ingestion and workflow tests with
+two optional skips. Both runs retained 33 unreviewed claims in the two-report
+fictional example. These checks do not establish safety for incoming PDFs.
