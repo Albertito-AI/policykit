@@ -1,5 +1,12 @@
 # Development progress
 
+## 1 January 2027 | Link the worked example to its sources
+
+The README now points to the [project white paper](../wiki/Whitepaper.md).
+Its example asks how a ledger can pass structural checks while two drafts
+still give different deadlines. The link and the cited source paths were
+checked against their Git trees. This check covers navigation only.
+
 ## 14 December 2026 | Parser floor and offline agent checks
 
 The optional PDF reader now requires pypdf 7.3.1 or later within 7.x.

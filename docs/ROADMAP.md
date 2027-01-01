@@ -1,5 +1,12 @@
 # RegNav roadmap
 
+## Test the first reading of the evidence ledger
+
+In the next walkthrough, ask a reader to follow the README to the
+[worked example](../wiki/Whitepaper.md), find both draft deadlines and explain
+why neither the software nor the warning count can select the governing rule.
+Record where the reader needs help before changing the walkthrough.
+
 ## Check the optional PDF reader after its December update
 
 Verify provenance and review the applicable advisories when a stable pypdf
