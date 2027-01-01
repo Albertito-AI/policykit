@@ -1,5 +1,13 @@
 # Development progress
 
+## 15 December 2026 | Comparing electricity estimates
+
+The [inventory lesson](../LEARNING.md) uses the fictional 2025 electricity rows.
+Recalculation from the two versioned factors gives 500 and 200 kg of carbon
+dioxide equivalent on the same date. The exercise asks readers to explain why
+the difference cannot establish a fall in consumption. No software or review
+state changed. Learner understanding remains unevaluated.
+
 ## 14 December 2026 | Parser floor and offline agent checks
 
 The optional PDF reader now requires pypdf 7.3.1 or later within 7.x.
