@@ -1,5 +1,15 @@
 # Development progress
 
+## 2 January 2027 | Preserve temporary amendments in a comparison
+
+The [history command](LEDGER_HISTORY.md) compares adjacent saved ledgers and
+shows which changed IDs disappear from an endpoint comparison. A fictional
+Draft A substitution and reversal affected two claims. The earlier comparison
+routine and its optimised counterpart agreed on 2,500 synthetic variations.
+On Linux, CPython 3.12.16 with a locally built pypdf 7.4.2 passed 260 tests
+and ran the two-document fictional workflow. The exported ledger remained
+unreviewed. No legal conclusion follows from this test.
+
 ## 1 January 2027 | Link the worked example to its sources
 
 The README now points to the [project white paper](../wiki/Whitepaper.md).

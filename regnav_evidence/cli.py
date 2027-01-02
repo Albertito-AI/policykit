@@ -9,6 +9,7 @@ import sys
 
 from . import __version__
 from .changes import compare_ledgers, text_report
+from .history import compare_history, history_report
 from .reports import csv_report, markdown_report
 from .validation import LedgerReadError, NOTICE, SCHEMA_VERSION, load_ledger, validate
 
@@ -33,6 +34,9 @@ def parser() -> argparse.ArgumentParser:
     compare.add_argument("before", type=Path, help="Earlier ledger snapshot.")
     compare.add_argument("after", type=Path, help="Revised ledger snapshot.")
     compare.add_argument("--json", action="store_true", help="Emit a machine-readable comparison.")
+    history = commands.add_parser("history", help="Trace adjacent revisions, including changes hidden by a later reversal.")
+    history.add_argument("snapshots", nargs="+", type=Path, help="Two to 100 saved ledgers in the order to inspect.")
+    history.add_argument("--json", action="store_true", help="Emit the complete transition record.")
     return result
 
 
@@ -54,6 +58,17 @@ def main(argv: list[str] | None = None) -> int:
             print(f"error: cannot create ledger: {exc}", file=sys.stderr)
             return 1
         print(f"Created {args.path}. Add source records and propositions before review.")
+        return 0
+    if args.command == "history":
+        try:
+            result = compare_history(args.snapshots)
+        except LedgerReadError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        if args.json:
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+        else:
+            sys.stdout.write(history_report(result))
         return 0
     if args.command == "compare":
         try:

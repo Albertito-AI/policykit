@@ -59,8 +59,12 @@ def compare_ledgers(before: dict[str, Any], after: dict[str, Any]) -> dict[str, 
                 "reasons": ["New proposition" if previous is None else "Proposition removed"],
             })
             continue
+        # Identical claims can still depend on an amended source.
+        if not material_source_ids and previous == current:
+            continue
         changed_text = previous["text"] != current["text"]
-        changed_links = _links(previous) != _links(current)
+        changed_links = (previous["evidence"] != current["evidence"]
+                         and _links(previous) != _links(current))
         relevant_sources = {link["source_id"] for link in previous["evidence"] + current["evidence"]}
         changed_sources = sorted(relevant_sources & material_source_ids)
         review_changed = (previous["review_status"] != current["review_status"]

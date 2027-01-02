@@ -270,6 +270,12 @@ python -m regnav_evidence compare ledger-before.json ledger-after.json
 python -m regnav_evidence compare ledger-before.json ledger-after.json --json
 ```
 
+A source may change and then revert before the final snapshot. Run
+`python -m examples.history_demo` from the checkout to see how an intervening
+replacement of the fictional Draft A affects two claims. The
+[history walkthrough](docs/LEDGER_HISTORY.md) shows how to supply your own
+ordered snapshots and interpret the questions that remain.
+
 Both inputs must be structurally valid snapshots. The comparison distinguishes
 substantive source, proposition and evidence-link changes from access-date and
 review-declaration edits. It flags affected prior reviews for human
