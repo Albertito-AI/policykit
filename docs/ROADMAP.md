@@ -1,5 +1,12 @@
 # RegNav roadmap
 
+## Next reading exercise for a temporary amendment
+
+Ask a reader to run the [three-snapshot example](LEDGER_HISTORY.md), identify
+the two affected claims and distinguish a restored record from a verified
+publication history. Record any mistaken inference of legal effect or review.
+Preserve the first-reading and source-dependence tasks below.
+
 ## Test the first reading of the evidence ledger
 
 In the next walkthrough, ask a reader to follow the README to the
